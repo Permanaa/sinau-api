@@ -13,7 +13,9 @@ type Config struct {
 }
 
 func Load() Config {
-	_ = godotenv.Load()
+	if err := godotenv.Load(); err != nil {
+		fmt.Println("No .env file found, using system environment variables")
+	}
 
 	return Config{
 		AppEnv: getEnv("APP_ENV", "development"),
