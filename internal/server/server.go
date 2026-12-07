@@ -13,11 +13,11 @@ import (
 )
 
 type Server struct {
-	cfg        config.Config
+	cfg        *config.Config
 	httpServer *http.Server
 }
 
-func New(cfg config.Config) *Server {
+func New(cfg *config.Config) *Server {
 	middlewares := []middleware.Middleware{
 		middleware.Recover,
 		middleware.Logging,

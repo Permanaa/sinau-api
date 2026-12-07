@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/permanaa/sinau-api/internal/config"
 	"github.com/permanaa/sinau-api/internal/transport/response"
 	"golang.org/x/oauth2"
 )
@@ -20,7 +19,7 @@ type GoogleUser struct {
 	Picture       string `json:"picture"`
 }
 
-func Callback(cfg config.Config) http.Handler {
+func (g *GoogleOAuth) Callback() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		stateCookie, err := r.Cookie("oauth_state")
 		if err != nil {
@@ -42,7 +41,7 @@ func Callback(cfg config.Config) http.Handler {
 		}
 
 		// Clear temporary cookies
-		secure := cfg.AppEnv == "production"
+		secure := g.cfg.AppEnv == "production"
 
 		clearCookie(w, "oauth_state", secure)
 		clearCookie(w, "oauth_verifier", secure)
@@ -59,7 +58,7 @@ func Callback(cfg config.Config) http.Handler {
 		}
 
 		// Exchange authorization code
-		token, err := cfg.Google.Exchange(
+		token, err := g.oauth.Exchange(
 			r.Context(),
 			code,
 			oauth2.VerifierOption(verifierCookie.Value),
@@ -71,7 +70,7 @@ func Callback(cfg config.Config) http.Handler {
 		}
 
 		// Get Google user profile
-		client := cfg.Google.Client(r.Context(), token)
+		client := g.oauth.Client(r.Context(), token)
 
 		resp, err := client.Get(
 			"https://www.googleapis.com/oauth2/v2/userinfo",
@@ -122,7 +121,7 @@ func Callback(cfg config.Config) http.Handler {
 			MaxAge:   3600,
 		})
 
-		frontendURL := cfg.FrontendURL
+		frontendURL := g.cfg.FrontendURL
 
 		http.Redirect(
 			w,

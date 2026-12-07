@@ -5,11 +5,10 @@ import (
 	"net/http"
 
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/permanaa/sinau-api/internal/config"
 	"github.com/permanaa/sinau-api/internal/transport/response"
 )
 
-func Me(cfg config.Config) http.Handler {
+func (g *GoogleOAuth) Me() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cookie, err := r.Cookie("access_token")
 		if err != nil {
@@ -24,7 +23,7 @@ func Me(cfg config.Config) http.Handler {
 					return nil, fmt.Errorf("unexpected signing method")
 				}
 
-				return []byte(cfg.JWTSecret), nil
+				return []byte(g.cfg.JWTSecret), nil
 			},
 		)
 

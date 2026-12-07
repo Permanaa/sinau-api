@@ -5,12 +5,11 @@ import (
 	"encoding/base64"
 	"net/http"
 
-	"github.com/permanaa/sinau-api/internal/config"
 	"github.com/permanaa/sinau-api/internal/transport/response"
 	"golang.org/x/oauth2"
 )
 
-func Login(cfg config.Config) http.Handler {
+func (g *GoogleOAuth) Login() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		state, err := randomString(32)
 		if err != nil {
@@ -19,7 +18,7 @@ func Login(cfg config.Config) http.Handler {
 		}
 
 		verifier := oauth2.GenerateVerifier()
-		secure := cfg.AppEnv == "production"
+		secure := g.cfg.AppEnv == "production"
 
 		http.SetCookie(w, &http.Cookie{
 			Name:     "oauth_state",
@@ -41,7 +40,7 @@ func Login(cfg config.Config) http.Handler {
 			MaxAge:   300,
 		})
 
-		url := cfg.Google.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier))
+		url := g.oauth.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier))
 
 		http.Redirect(w, r, url, http.StatusTemporaryRedirect)
 	})

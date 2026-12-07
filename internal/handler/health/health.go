@@ -8,7 +8,7 @@ import (
 	"github.com/permanaa/sinau-api/internal/transport/response"
 )
 
-func Health(cfg config.Config) http.Handler {
+func Health(cfg *config.Config) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		response.JSON(w, http.StatusOK, map[string]any{
 			"status": "ok",
