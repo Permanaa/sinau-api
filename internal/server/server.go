@@ -18,7 +18,16 @@ type Server struct {
 }
 
 func New(cfg config.Config) *Server {
-	handler := middleware.Logging(middleware.Recover(router.New(cfg)))
+	middlewares := []middleware.Middleware{
+		middleware.Recover,
+		middleware.Logging,
+		middleware.CORSMiddleware().Handler,
+	}
+
+	handler := middleware.ApplyMiddleware(
+		router.New(cfg),
+		middlewares...,
+	)
 
 	return &Server{
 		cfg: cfg,

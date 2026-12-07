@@ -6,6 +6,16 @@ import (
 	"time"
 )
 
+type Middleware func(http.Handler) http.Handler
+
+func ApplyMiddleware(handler http.Handler, middlewares ...Middleware) http.Handler {
+	for _, middleware := range middlewares {
+		handler = middleware(handler)
+	}
+
+	return handler
+}
+
 type statusRecorder struct {
 	http.ResponseWriter
 	status int
