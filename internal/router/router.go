@@ -16,10 +16,10 @@ func New(cfg *config.Config) http.Handler {
 	v1 := http.NewServeMux()
 
 	google := google.New(cfg)
-	v1.Handle("GET /auth/google/login", google.Login())
-	v1.Handle("GET /auth/google/callback", google.Callback())
-	v1.Handle("GET /auth/google/me", google.Me())
-	v1.Handle("POST /auth/google/logout", google.Logout())
+	v1.HandleFunc("GET /auth/google/login", google.Login)
+	v1.HandleFunc("GET /auth/google/callback", google.Callback)
+	v1.HandleFunc("GET /auth/google/me", google.Me)
+	v1.HandleFunc("POST /auth/google/logout", google.Logout)
 
 	mux.Handle("/api/v1/", http.StripPrefix("/api/v1", v1))
 

@@ -9,41 +9,39 @@ import (
 	"golang.org/x/oauth2"
 )
 
-func (g *GoogleOAuth) Login() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		state, err := randomString(32)
-		if err != nil {
-			response.Error(w, http.StatusInternalServerError, "Failed to generate state")
-			return
-		}
+func (g *GoogleOAuth) Login(w http.ResponseWriter, r *http.Request) {
+	state, err := randomString(32)
+	if err != nil {
+		response.Error(w, http.StatusInternalServerError, "Failed to generate state")
+		return
+	}
 
-		verifier := oauth2.GenerateVerifier()
-		secure := g.cfg.AppEnv == "production"
+	verifier := oauth2.GenerateVerifier()
+	secure := g.cfg.AppEnv == "production"
 
-		http.SetCookie(w, &http.Cookie{
-			Name:     "oauth_state",
-			Value:    state,
-			Path:     "/",
-			HttpOnly: true,
-			Secure:   secure,
-			SameSite: http.SameSiteLaxMode,
-			MaxAge:   300,
-		})
-
-		http.SetCookie(w, &http.Cookie{
-			Name:     "oauth_verifier",
-			Value:    verifier,
-			Path:     "/",
-			HttpOnly: true,
-			Secure:   secure,
-			SameSite: http.SameSiteLaxMode,
-			MaxAge:   300,
-		})
-
-		url := g.oauth.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier))
-
-		http.Redirect(w, r, url, http.StatusTemporaryRedirect)
+	http.SetCookie(w, &http.Cookie{
+		Name:     "oauth_state",
+		Value:    state,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   secure,
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   300,
 	})
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "oauth_verifier",
+		Value:    verifier,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   secure,
+		SameSite: http.SameSiteLaxMode,
+		MaxAge:   300,
+	})
+
+	url := g.oauth.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier))
+
+	http.Redirect(w, r, url, http.StatusTemporaryRedirect)
 }
 
 func randomString(length int) (string, error) {
