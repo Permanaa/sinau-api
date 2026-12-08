@@ -3,10 +3,9 @@ package google
 import (
 	"encoding/json"
 	"net/http"
-	"os"
 	"time"
 
-	"github.com/golang-jwt/jwt/v5"
+	"github.com/permanaa/sinau-api/internal/auth"
 	"github.com/permanaa/sinau-api/internal/transport/response"
 	"golang.org/x/oauth2"
 )
@@ -115,7 +114,15 @@ func (g *GoogleOAuth) Callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	jwtToken, err := generateJWT(googleUser)
+	jwtToken, err := auth.GenerateToken(
+		g.cfg.JWTSecret,
+		auth.Claims{
+			GoogleID: googleUser.ID,
+			Email:    googleUser.Email,
+			Name:     googleUser.Name,
+		},
+		time.Hour,
+	)
 	if err != nil {
 		response.Error(w, http.StatusInternalServerError, "Failed to generate JWT")
 		return
@@ -151,18 +158,4 @@ func clearCookie(w http.ResponseWriter, name string, secure bool) {
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   -1,
 	})
-}
-
-func generateJWT(user GoogleUser) (string, error) {
-	claims := jwt.MapClaims{
-		"sub":   user.ID,
-		"email": user.Email,
-		"name":  user.Name,
-		"exp":   time.Now().Add(time.Hour).Unix(),
-		"iat":   time.Now().Unix(),
-	}
-
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-
-	return token.SignedString([]byte(os.Getenv("JWT_SECRET")))
 }

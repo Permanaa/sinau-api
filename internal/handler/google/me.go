@@ -1,10 +1,9 @@
 package google
 
 import (
-	"fmt"
 	"net/http"
 
-	"github.com/golang-jwt/jwt/v5"
+	"github.com/permanaa/sinau-api/internal/auth"
 	"github.com/permanaa/sinau-api/internal/transport/response"
 )
 
@@ -15,31 +14,15 @@ func (g *GoogleOAuth) Me(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := jwt.Parse(
-		cookie.Value,
-		func(token *jwt.Token) (interface{}, error) {
-			if token.Method != jwt.SigningMethodHS256 {
-				return nil, fmt.Errorf("unexpected signing method")
-			}
-
-			return []byte(g.cfg.JWTSecret), nil
-		},
-	)
-
-	if err != nil || !token.Valid {
+	claims, err := auth.ParseToken(g.cfg.JWTSecret, cookie.Value)
+	if err != nil {
 		response.Error(w, http.StatusUnauthorized, "Invalid token")
 		return
 	}
 
-	claims, ok := token.Claims.(jwt.MapClaims)
-	if !ok {
-		response.Error(w, http.StatusUnauthorized, "Invalid claims")
-		return
-	}
-
 	response.JSON(w, http.StatusOK, map[string]any{
-		"id":    claims["sub"],
-		"email": claims["email"],
-		"name":  claims["name"],
+		"id":    claims.GoogleID,
+		"email": claims.Email,
+		"name":  claims.Name,
 	})
 }
