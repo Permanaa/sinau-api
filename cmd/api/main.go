@@ -6,6 +6,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/permanaa/sinau-api/internal/cache"
 	"github.com/permanaa/sinau-api/internal/config"
 	"github.com/permanaa/sinau-api/internal/server"
 )
@@ -13,7 +14,13 @@ import (
 func main() {
 	cfg := config.Load()
 
-	srv := server.New(cfg)
+	rdb, err := cache.NewRedis(cfg)
+	if err != nil {
+		log.Fatalf("redis error: %v", err)
+	}
+	defer rdb.Close()
+
+	srv := server.New(cfg, rdb)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

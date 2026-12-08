@@ -6,9 +6,10 @@ import (
 	"github.com/permanaa/sinau-api/internal/config"
 	"github.com/permanaa/sinau-api/internal/handler/google"
 	"github.com/permanaa/sinau-api/internal/handler/health"
+	"github.com/redis/go-redis/v9"
 )
 
-func New(cfg *config.Config) http.Handler {
+func New(cfg *config.Config, rdb *redis.Client) http.Handler {
 	mux := http.NewServeMux()
 
 	mux.Handle("GET /healthz", health.Health(cfg))

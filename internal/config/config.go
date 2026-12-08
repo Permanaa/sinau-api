@@ -12,6 +12,7 @@ type Config struct {
 	Port        string
 	FrontendURL string
 	JWTSecret   string
+	RedisURL    string
 }
 
 func Load() *Config {
@@ -24,6 +25,7 @@ func Load() *Config {
 		Port:        getEnv("PORT", "8080"),
 		FrontendURL: getEnv("FRONTEND_URL", ""),
 		JWTSecret:   getEnv("JWT_SECRET", ""),
+		RedisURL:    getEnv("REDIS_URL", "redis://localhost:6379/0"),
 	}
 }
 
