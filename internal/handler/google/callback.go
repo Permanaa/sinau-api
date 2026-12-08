@@ -104,6 +104,17 @@ func (g *GoogleOAuth) Callback(w http.ResponseWriter, r *http.Request) {
 	// Find existing user in database using GoogleUser.ID.
 	// If not found, create a new user.
 
+	ttl := time.Until(token.Expiry)
+	if ttl <= 0 {
+		response.Error(w, http.StatusInternalServerError, "Google token has no valid expiry")
+		return
+	}
+
+	if err := g.redis.Set(r.Context(), googleUser.ID, token.AccessToken, ttl).Err(); err != nil {
+		response.Error(w, http.StatusInternalServerError, "Failed to store Google token")
+		return
+	}
+
 	jwtToken, err := generateJWT(googleUser)
 	if err != nil {
 		response.Error(w, http.StatusInternalServerError, "Failed to generate JWT")

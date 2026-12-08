@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/permanaa/sinau-api/internal/config"
+	"github.com/permanaa/sinau-api/internal/handler/calendar"
 	"github.com/permanaa/sinau-api/internal/handler/google"
 	"github.com/permanaa/sinau-api/internal/handler/health"
 	"github.com/redis/go-redis/v9"
@@ -16,7 +17,7 @@ func New(cfg *config.Config, rdb *redis.Client) http.Handler {
 
 	v1 := http.NewServeMux()
 
-	google := google.New(cfg)
+	google := google.New(cfg, rdb)
 	v1.HandleFunc("GET /auth/google/login", google.Login)
 	v1.HandleFunc("GET /auth/google/callback", google.Callback)
 	v1.HandleFunc("GET /auth/google/me", google.Me)
