@@ -23,6 +23,9 @@ func New(cfg *config.Config, rdb *redis.Client) http.Handler {
 	v1.HandleFunc("GET /auth/google/me", google.Me)
 	v1.HandleFunc("POST /auth/google/logout", google.Logout)
 
+	calendar := calendar.New(cfg, rdb)
+	v1.HandleFunc("GET /calendar/events", calendar.List)
+
 	mux.Handle("/api/v1/", http.StripPrefix("/api/v1", v1))
 
 	return mux
