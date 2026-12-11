@@ -13,6 +13,11 @@ type Config struct {
 	FrontendURL string
 	JWTSecret   string
 	RedisURL    string
+
+	GeminiAPIKey     string
+	GeminiModel      string
+	OpenRouterAPIKey string
+	OpenRouterModel  string
 }
 
 func Load() *Config {
@@ -26,6 +31,11 @@ func Load() *Config {
 		FrontendURL: getEnv("FRONTEND_URL", ""),
 		JWTSecret:   getEnv("JWT_SECRET", ""),
 		RedisURL:    getEnv("REDIS_URL", "redis://localhost:6379/0"),
+
+		GeminiAPIKey:     getEnv("GEMINI_API_KEY", ""),
+		GeminiModel:      getEnv("GEMINI_MODEL", "gemini-2.5-flash"),
+		OpenRouterAPIKey: getEnv("OPENROUTER_API_KEY", ""),
+		OpenRouterModel:  getEnv("OPENROUTER_MODEL", "openrouter/free"),
 	}
 }
 
