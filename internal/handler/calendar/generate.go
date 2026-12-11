@@ -66,13 +66,13 @@ const defaultGenerateSchema = `{
           "summary": { "type": ["string", "null"] },
           "description": { "type": ["string", "null"] },
           "location": { "type": ["string", "null"] },
-          "start": {
+          		  "start": {
             "type": ["string", "null"],
-            "description": "Event start as RFC3339 with an explicit UTC offset in the caller-provided time zone when the source states none."
+            "description": "Event start as RFC3339 with an explicit UTC offset in the caller-provided time zone when the source states none. Resolve relative dates such as 'tomorrow' against the current date given in the system instruction."
           },
           "end": {
             "type": ["string", "null"],
-            "description": "Event end as RFC3339 with an explicit UTC offset in the caller-provided time zone when the source states none."
+            "description": "Event end as RFC3339 with an explicit UTC offset in the caller-provided time zone when the source states none. Resolve relative dates such as 'tomorrow' against the current date given in the system instruction."
           },
           "time_zone": {
             "type": ["string", "null"],
@@ -162,6 +162,13 @@ func (c *Calendar) Generate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	now := time.Now()
+	if timeZone != "" {
+		if loc, err := time.LoadLocation(timeZone); err == nil {
+			now = now.In(loc)
+		}
+	}
+
 	ctx, cancel := context.WithTimeout(r.Context(), 2*ai.ProviderTimeout+5*time.Second)
 	defer cancel()
 
@@ -171,6 +178,7 @@ func (c *Calendar) Generate(w http.ResponseWriter, r *http.Request) {
 		MimeType:    mimeType,
 		Schema:      schema,
 		TimeZone:    timeZone,
+		Now:         now,
 	})
 	if err != nil {
 		status := http.StatusBadGateway

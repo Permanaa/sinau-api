@@ -21,8 +21,22 @@ const (
 	openRouterEndpoint = "https://openrouter.ai/api/v1/chat/completions"
 
 	systemInstruction = `You extract accurate structured JSON strictly from the provided input (text and/or image).
-Return only JSON matching the requested schema. Use null for missing or illegible fields. Never invent, guess or extrapolate data that is not present in the input.
-Preserve names, dates, times, amounts and identifiers exactly as written.
+Return only JSON matching the requested schema. Use null for missing or illegible fields.
+Do not invent facts, names, amounts or identifiers that are not present in the input.
+
+Current date and time: %s (%s).
+
+Resolve relative and implicit date/time expressions against that reference point instead of copying them literally:
+- "today", "tomorrow", "yesterday", "tonight", "this afternoon", "next Monday", "in two days", "this weekend", "end of the month".
+- A bare weekday ("Friday", "Fri") means the next occurrence on or after today.
+- A bare day of month ("the 12th") means the next occurrence of that day.
+- A time with no date ("at 4 pm", "14:00") means today if that time is still ahead, otherwise tomorrow.
+- "4 pm" = 16:00, "noon" = 12:00, "midnight" = 00:00 of the following day.
+- A stated duration ("for 2 hours", "1-hour meeting") sets the end time.
+- If a phrase is genuinely ambiguous ("sometime next week"), pick the most reasonable reading and say so in "description".
+
+Keep the original phrase in "raw_items" and record the resolved date in "entities" (e.g. key "date", value "2026-12-12") so the resolution is auditable.
+
 When producing calendar events, output "start" and "end" as RFC3339 timestamps with an explicit UTC offset in the time zone stated in the source (use the provided time_zone when the source has none). If an end time is unknown, use the start time plus one hour. If no calendar event is present in the input, return an empty "events" array.`
 )
 
@@ -32,14 +46,28 @@ type Input struct {
 	MimeType    string
 	Schema      json.RawMessage
 	TimeZone    string
+	Now         time.Time
 }
 
-func systemPrompt(timeZone string) string {
+func systemPrompt(timeZone string, now time.Time) string {
 	timeZone = strings.TrimSpace(timeZone)
-	if timeZone == "" {
-		return systemInstruction
+	if now.IsZero() {
+		now = time.Now()
 	}
-	return systemInstruction + "\nThe caller provided the default time zone \"" + timeZone + "\". Use it for the \"start\" and \"end\" UTC offsets and for \"time_zone\" when the source does not state a time zone. If the source does state a time zone, use the source's instead."
+
+	zoneName := timeZone
+	if zoneName == "" {
+		zoneName = now.Location().String()
+	}
+	if zoneName == "" || zoneName == "Local" {
+		zoneName = now.Format("MST")
+	}
+
+	prompt := fmt.Sprintf(systemInstruction, now.Format(time.RFC3339), zoneName)
+	if timeZone == "" {
+		return prompt
+	}
+	return prompt + "\nThe caller provided the default time zone \"" + timeZone + "\". Use it for the \"start\" and \"end\" UTC offsets and for \"time_zone\" when the source does not state a time zone. If the source does state a time zone, use the source's instead."
 }
 
 type Result struct {
@@ -179,7 +207,7 @@ func (c *Client) gemini(ctx context.Context, in Input) (json.RawMessage, error) 
 
 	payload := map[string]any{
 		"systemInstruction": map[string]any{
-			"parts": []map[string]any{{"text": systemPrompt(in.TimeZone)}},
+			"parts": []map[string]any{{"text": systemPrompt(in.TimeZone, in.Now)}},
 		},
 		"contents": []map[string]any{
 			{"role": "user", "parts": parts},
@@ -251,7 +279,7 @@ func (c *Client) openRouter(ctx context.Context, in Input) (json.RawMessage, err
 	ctx, cancel := context.WithTimeout(ctx, ProviderTimeout)
 	defer cancel()
 
-	prompt := systemPrompt(in.TimeZone) + "\n\nReturn JSON matching this JSON Schema exactly:\n" + string(in.Schema)
+	prompt := systemPrompt(in.TimeZone, in.Now) + "\n\nReturn JSON matching this JSON Schema exactly:\n" + string(in.Schema)
 
 	content := make([]map[string]any, 0, 2)
 	if text := strings.TrimSpace(in.Text); text != "" {
