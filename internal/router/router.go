@@ -27,6 +27,7 @@ func New(cfg *config.Config, rdb *redis.Client) http.Handler {
 	v1.HandleFunc("GET /calendar/events", calendar.List)
 	v1.HandleFunc("POST /calendar/events", calendar.Insert)
 	v1.HandleFunc("POST /calendar/events/generate", calendar.Generate)
+	v1.HandleFunc("DELETE /calendar/events/{id}", calendar.Delete)
 
 	mux.Handle("/api/v1/", http.StripPrefix("/api/v1", v1))
 
