@@ -19,7 +19,7 @@ func New(cfg *config.Config, rdb *redis.Client, pool *pgxpool.Pool) http.Handler
 
 	v1 := http.NewServeMux()
 
-	google := google.New(cfg, rdb)
+	google := google.New(cfg, rdb, store.NewUserStore(pool))
 	v1.HandleFunc("GET /auth/google/login", google.Login)
 	v1.HandleFunc("GET /auth/google/callback", google.Callback)
 	v1.HandleFunc("GET /auth/google/me", google.Me)

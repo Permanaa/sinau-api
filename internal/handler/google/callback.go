@@ -2,10 +2,12 @@ package google
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"time"
 
 	"github.com/permanaa/sinau-api/internal/auth"
+	"github.com/permanaa/sinau-api/internal/store"
 	"github.com/permanaa/sinau-api/internal/transport/response"
 	"golang.org/x/oauth2"
 )
@@ -99,9 +101,18 @@ func (g *GoogleOAuth) Callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// TODO:
-	// Find existing user in database using GoogleUser.ID.
-	// If not found, create a new user.
+	// Find or create the user in the database.
+	user, err := g.users.FindByGoogleID(r.Context(), googleUser.ID)
+	if errors.Is(err, store.ErrUserNotFound) {
+		user, err = g.users.Create(r.Context(), googleUser.ID, googleUser.Email, googleUser.Name, googleUser.Picture)
+	} else if err == nil &&
+		(user.Email != googleUser.Email || user.Name != googleUser.Name || user.Picture != googleUser.Picture) {
+		user, err = g.users.UpdateProfile(r.Context(), user.ID, googleUser.Email, googleUser.Name, googleUser.Picture)
+	}
+	if err != nil {
+		response.Error(w, http.StatusInternalServerError, "Failed to save user")
+		return
+	}
 
 	ttl := time.Until(token.Expiry)
 	if ttl <= 0 {
