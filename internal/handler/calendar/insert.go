@@ -16,7 +16,10 @@ import (
 	"google.golang.org/api/option"
 )
 
-const maxInsertEvents = 50
+const (
+	maxInsertEvents   = 50
+	maxEventReminders = 5
+)
 
 type insertRequest struct {
 	CalendarID string       `json:"calendar_id"`
@@ -24,13 +27,96 @@ type insertRequest struct {
 }
 
 type insertItem struct {
-	Summary     string   `json:"summary"`
-	Description string   `json:"description"`
-	Location    string   `json:"location"`
-	Start       string   `json:"start"`
-	End         string   `json:"end"`
-	TimeZone    string   `json:"time_zone"`
-	Attendees   []string `json:"attendees"`
+	Summary     string          `json:"summary"`
+	Description string          `json:"description"`
+	Location    string          `json:"location"`
+	Start       string          `json:"start"`
+	End         string          `json:"end"`
+	TimeZone    string          `json:"time_zone"`
+	Attendees   []string        `json:"attendees"`
+	Reminders   *eventReminders `json:"reminders,omitempty"`
+}
+
+type eventReminders struct {
+	UseDefault bool               `json:"use_default"`
+	Overrides  []reminderOverride `json:"overrides,omitempty"`
+}
+
+type reminderOverride struct {
+	Method  string `json:"method"`
+	Minutes int    `json:"minutes"`
+}
+
+// validateReminders checks reminder values against the Google Calendar rules.
+// It returns the cleaned reminders and a list of problems for invalid entries.
+// When reminders is nil or has no valid overrides, it returns nil so Google
+// Calendar applies the user's default reminders.
+func validateReminders(reminders *eventReminders) (*eventReminders, []string) {
+	if reminders == nil {
+		return nil, nil
+	}
+	if reminders.UseDefault {
+		return &eventReminders{UseDefault: true}, nil
+	}
+
+	clean := &eventReminders{UseDefault: false}
+	problems := make([]string, 0)
+	seen := make(map[string]struct{}, len(reminders.Overrides))
+
+	for i, override := range reminders.Overrides {
+		method := strings.ToLower(strings.TrimSpace(override.Method))
+		if method != "popup" && method != "email" {
+			problems = append(problems, fmt.Sprintf("reminders[%d].method must be popup or email", i))
+			continue
+		}
+		if override.Minutes < 0 {
+			problems = append(problems, fmt.Sprintf("reminders[%d].minutes must be 0 or more", i))
+			continue
+		}
+
+		key := fmt.Sprintf("%s:%d", method, override.Minutes)
+		if _, ok := seen[key]; ok {
+			continue
+		}
+		seen[key] = struct{}{}
+
+		clean.Overrides = append(clean.Overrides, reminderOverride{
+			Method:  method,
+			Minutes: override.Minutes,
+		})
+	}
+
+	if len(clean.Overrides) > maxEventReminders {
+		problems = append(problems, fmt.Sprintf("reminders supports at most %d overrides", maxEventReminders))
+		clean.Overrides = clean.Overrides[:maxEventReminders]
+	}
+
+	if len(clean.Overrides) == 0 {
+		return nil, problems
+	}
+	return clean, problems
+}
+
+func toGoogleReminders(reminders *eventReminders) *gcal.EventReminders {
+	if reminders == nil {
+		return nil
+	}
+	if reminders.UseDefault {
+		return &gcal.EventReminders{UseDefault: true}
+	}
+
+	overrides := make([]*gcal.EventReminder, 0, len(reminders.Overrides))
+	for _, override := range reminders.Overrides {
+		overrides = append(overrides, &gcal.EventReminder{
+			Method:  override.Method,
+			Minutes: int64(override.Minutes),
+		})
+	}
+	return &gcal.EventReminders{
+		UseDefault:      false,
+		Overrides:       overrides,
+		ForceSendFields: []string{"UseDefault"},
+	}
 }
 
 type insertFailure struct {
@@ -123,6 +209,12 @@ func (c *Calendar) Insert(w http.ResponseWriter, r *http.Request) {
 			attendees = append(attendees, &gcal.EventAttendee{Email: email})
 		}
 
+		reminders, problems := validateReminders(item.Reminders)
+		if len(problems) > 0 {
+			response.Error(w, http.StatusBadRequest, fmt.Sprintf("events[%d].%s", i, problems[0]))
+			return
+		}
+
 		events = append(events, &gcal.Event{
 			Summary:     summary,
 			Description: item.Description,
@@ -136,6 +228,7 @@ func (c *Calendar) Insert(w http.ResponseWriter, r *http.Request) {
 				TimeZone: timeZone,
 			},
 			Attendees: attendees,
+			Reminders: toGoogleReminders(reminders),
 		})
 	}
 

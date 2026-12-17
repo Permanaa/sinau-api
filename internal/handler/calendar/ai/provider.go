@@ -37,7 +37,9 @@ Resolve relative and implicit date/time expressions against that reference point
 
 Keep the original phrase in "raw_items" and record the resolved date in "entities" (e.g. key "date", value "2026-12-12") so the resolution is auditable.
 
-When producing calendar events, output "start" and "end" as RFC3339 timestamps with an explicit UTC offset in the time zone stated in the source (use the provided time_zone when the source has none). If an end time is unknown, use the start time plus one hour. If no calendar event is present in the input, return an empty "events" array.`
+When producing calendar events, output "start" and "end" as RFC3339 timestamps with an explicit UTC offset in the time zone stated in the source (use the provided time_zone when the source has none). If an end time is unknown, use the start time plus one hour. If no calendar event is present in the input, return an empty "events" array.
+
+Reminders: only set an event's "reminders" field when the source explicitly mentions a reminder time (e.g. "remind me 1 hour before", "30 minutes before", "a day before"). Use use_default false, and map each mentioned reminder to an override: method "popup" unless the source asks for an email, and minutes before start as a non-negative integer (1 hour = 60, 1 day = 1440, at start time = 0). When the source mentions no reminder, return reminders as null. Do not invent reminders.`
 )
 
 type Input struct {

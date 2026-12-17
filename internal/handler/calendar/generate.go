@@ -81,6 +81,36 @@ const defaultGenerateSchema = `{
           "attendees": {
             "type": ["array", "null"],
             "items": { "type": "string" }
+          },
+          "reminders": {
+            "type": ["object", "null"],
+            "description": "Reminders to notify the user before the event starts. Only set when the source explicitly mentions a reminder time, e.g. 'remind me 1 hour before'. Use null when the source gives no reminder.",
+            "properties": {
+              "use_default": {
+                "type": "boolean",
+                "description": "Always false when overrides are set. Use true only when the source says to use the calendar's default reminders."
+              },
+              "overrides": {
+                "type": ["array", "null"],
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "method": {
+                      "type": "string",
+                      "enum": ["popup", "email"],
+                      "description": "'popup' for an on-screen alert, 'email' for an email reminder. Use 'popup' when the source does not specify."
+                    },
+                    "minutes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "How many minutes before the event start to notify. E.g. 1 hour = 60, 1 day = 1440, 0 = at start time."
+                    }
+                  },
+                  "required": ["method", "minutes"]
+                }
+              }
+            },
+            "required": ["use_default", "overrides"]
           }
         },
         "required": ["summary", "start", "end"]
@@ -453,6 +483,12 @@ func extractEvents(data json.RawMessage, defaultTimeZone string) ([]insertItem, 
 			end = start.Add(time.Hour)
 		}
 
+		parsedReminders, reminderProblems := parseEventReminders(object["reminders"])
+		reminders, moreProblems := validateReminders(parsedReminders)
+		for _, problem := range append(reminderProblems, moreProblems...) {
+			warnings = append(warnings, fmt.Sprintf("events[%d]: %s", i, problem))
+		}
+
 		events = append(events, insertItem{
 			Summary:     summary,
 			Description: strings.TrimSpace(asString(object["description"])),
@@ -461,6 +497,7 @@ func extractEvents(data json.RawMessage, defaultTimeZone string) ([]insertItem, 
 			End:         end.Format(time.RFC3339),
 			TimeZone:    timeZone,
 			Attendees:   cleanAttendees(object["attendees"]),
+			Reminders:   reminders,
 		})
 	}
 
@@ -477,6 +514,61 @@ func asString(value any) string {
 		return strconv.FormatBool(v)
 	}
 	return ""
+}
+
+func asInt(value any) (int, bool) {
+	switch v := value.(type) {
+	case json.Number:
+		if n, err := v.Int64(); err == nil {
+			return int(n), true
+		}
+		if f, err := v.Float64(); err == nil {
+			return int(f), true
+		}
+	case float64:
+		return int(v), true
+	case int:
+		return v, true
+	}
+	return 0, false
+}
+
+func parseEventReminders(value any) (*eventReminders, []string) {
+	if value == nil {
+		return nil, nil
+	}
+	object, ok := value.(map[string]any)
+	if !ok {
+		return nil, []string{"reminders: not an object"}
+	}
+
+	useDefault, _ := object["use_default"].(bool)
+	reminders := &eventReminders{UseDefault: useDefault}
+
+	overrides, ok := object["overrides"].([]any)
+	if !ok {
+		return reminders, nil
+	}
+
+	problems := make([]string, 0)
+	for j, item := range overrides {
+		entry, ok := item.(map[string]any)
+		if !ok {
+			problems = append(problems, fmt.Sprintf("reminders[%d]: not an object", j))
+			continue
+		}
+		minutes, ok := asInt(entry["minutes"])
+		if !ok {
+			problems = append(problems, fmt.Sprintf("reminders[%d]: minutes is missing or not a number", j))
+			continue
+		}
+		reminders.Overrides = append(reminders.Overrides, reminderOverride{
+			Method:  asString(entry["method"]),
+			Minutes: minutes,
+		})
+	}
+
+	return reminders, problems
 }
 
 func cleanAttendees(value any) []string {
