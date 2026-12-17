@@ -10,6 +10,7 @@ import (
 	"github.com/permanaa/sinau-api/internal/config"
 	"github.com/permanaa/sinau-api/internal/router"
 	"github.com/permanaa/sinau-api/internal/transport/middleware"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -18,7 +19,7 @@ type Server struct {
 	httpServer *http.Server
 }
 
-func New(cfg *config.Config, rdb *redis.Client) *Server {
+func New(cfg *config.Config, rdb *redis.Client, pool *pgxpool.Pool) *Server {
 	middlewares := []middleware.Middleware{
 		middleware.Recover,
 		middleware.Logging,
@@ -26,7 +27,7 @@ func New(cfg *config.Config, rdb *redis.Client) *Server {
 	}
 
 	handler := middleware.ApplyMiddleware(
-		router.New(cfg, rdb),
+		router.New(cfg, rdb, pool),
 		middlewares...,
 	)
 

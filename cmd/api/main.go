@@ -8,6 +8,7 @@ import (
 
 	"github.com/permanaa/sinau-api/internal/cache"
 	"github.com/permanaa/sinau-api/internal/config"
+	"github.com/permanaa/sinau-api/internal/database"
 	"github.com/permanaa/sinau-api/internal/server"
 )
 
@@ -20,7 +21,13 @@ func main() {
 	}
 	defer rdb.Close()
 
-	srv := server.New(cfg, rdb)
+	pool, err := database.NewPostgres(cfg)
+	if err != nil {
+		log.Fatalf("postgres error: %v", err)
+	}
+	defer pool.Close()
+
+	srv := server.New(cfg, rdb, pool)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

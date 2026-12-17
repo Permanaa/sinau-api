@@ -1,4 +1,6 @@
-.PHONY: run build test tidy
+.PHONY: run build test tidy migrate
+
+DATABASE_URL ?= postgres://sinau:sinau@localhost:5433/sinau?sslmode=disable
 
 run:
 	go run ./cmd/api
@@ -11,3 +13,6 @@ test:
 
 tidy:
 	go mod tidy
+
+migrate:
+	go tool goose -dir migrations postgres "$(DATABASE_URL)" up

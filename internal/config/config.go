@@ -13,6 +13,7 @@ type Config struct {
 	FrontendURL string
 	JWTSecret   string
 	RedisURL    string
+	DatabaseURL string
 
 	GeminiAPIKey     string
 	GeminiModel      string
@@ -31,6 +32,7 @@ func Load() *Config {
 		FrontendURL: getEnv("FRONTEND_URL", ""),
 		JWTSecret:   getEnv("JWT_SECRET", ""),
 		RedisURL:    getEnv("REDIS_URL", "redis://localhost:6379/0"),
+		DatabaseURL: getEnv("DATABASE_URL", "postgres://sinau:sinau@localhost:5433/sinau?sslmode=disable"),
 
 		GeminiAPIKey:     getEnv("GEMINI_API_KEY", ""),
 		GeminiModel:      getEnv("GEMINI_MODEL", "gemini-2.5-flash"),
