@@ -27,7 +27,10 @@ func main() {
 	}
 	defer pool.Close()
 
-	srv := server.New(cfg, rdb, pool)
+	srv, err := server.New(cfg, rdb, pool)
+	if err != nil {
+		log.Fatalf("server setup error: %v", err)
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

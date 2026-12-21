@@ -7,10 +7,10 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/permanaa/sinau-api/internal/config"
 	"github.com/permanaa/sinau-api/internal/router"
 	"github.com/permanaa/sinau-api/internal/transport/middleware"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -19,30 +19,30 @@ type Server struct {
 	httpServer *http.Server
 }
 
-func New(cfg *config.Config, rdb *redis.Client, pool *pgxpool.Pool) *Server {
+func New(cfg *config.Config, rdb *redis.Client, pool *pgxpool.Pool) (*Server, error) {
 	middlewares := []middleware.Middleware{
 		middleware.Recover,
 		middleware.Logging,
 		middleware.CORSMiddleware().Handler,
 	}
 
-	handler := middleware.ApplyMiddleware(
-		router.New(cfg, rdb, pool),
-		middlewares...,
-	)
+	handler, err := router.New(cfg, rdb, pool)
+	if err != nil {
+		return nil, err
+	}
 
 	return &Server{
 		cfg: cfg,
 		httpServer: &http.Server{
 			Addr:              cfg.Addr(),
-			Handler:           handler,
+			Handler:           middleware.ApplyMiddleware(handler, middlewares...),
 			ReadHeaderTimeout: 5 * time.Second,
 			ReadTimeout:       30 * time.Second,
 			WriteTimeout:      60 * time.Second,
 			IdleTimeout:       60 * time.Second,
 			ErrorLog:          log.Default(),
 		},
-	}
+	}, nil
 }
 
 func (s *Server) Start() error {

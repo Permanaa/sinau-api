@@ -8,7 +8,6 @@ import (
 
 	"github.com/permanaa/sinau-api/internal/auth"
 	"github.com/permanaa/sinau-api/internal/transport/response"
-	"github.com/redis/go-redis/v9"
 	"golang.org/x/oauth2"
 	"google.golang.org/api/calendar/v3"
 	"google.golang.org/api/option"
@@ -29,15 +28,16 @@ func (c *Calendar) List(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	accessToken, err := c.redis.Get(r.Context(), claims.GoogleID).Result()
-	if errors.Is(err, redis.Nil) {
-		response.Error(w, http.StatusUnauthorized, "Google access token not found")
+	tokenSource, persistToken, err := c.googleTokenSource(r.Context(), claims.GoogleID)
+	if errors.Is(err, errGoogleUnauthorized) {
+		response.Error(w, http.StatusUnauthorized, "Google authorization expired, please login again")
 		return
 	}
 	if err != nil {
 		response.Error(w, http.StatusInternalServerError, "Failed to get Google access token")
 		return
 	}
+	defer persistToken()
 
 	now := time.Now()
 
@@ -68,9 +68,7 @@ func (c *Calendar) List(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	client := oauth2.NewClient(r.Context(), oauth2.StaticTokenSource(&oauth2.Token{
-		AccessToken: accessToken,
-	}))
+	client := oauth2.NewClient(r.Context(), tokenSource)
 
 	svc, err := calendar.NewService(r.Context(), option.WithHTTPClient(client))
 	if err != nil {
@@ -88,6 +86,9 @@ func (c *Calendar) List(w http.ResponseWriter, r *http.Request) {
 		Do()
 
 	if err != nil {
+		if c.handleGoogleError(w, r, claims.GoogleID, err) {
+			return
+		}
 		response.Error(w, http.StatusBadGateway, "Failed to fetch Google Calendar events")
 		return
 	}

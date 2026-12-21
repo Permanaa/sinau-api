@@ -3,19 +3,25 @@ package calendar
 import (
 	"github.com/permanaa/sinau-api/internal/config"
 	"github.com/permanaa/sinau-api/internal/handler/calendar/ai"
+	"github.com/permanaa/sinau-api/internal/store"
 	"github.com/redis/go-redis/v9"
+	"golang.org/x/oauth2"
 )
 
 type Calendar struct {
-	cfg   *config.Config
-	redis *redis.Client
-	ai    *ai.Client
+	cfg    *config.Config
+	redis  *redis.Client
+	tokens *store.GoogleRefreshTokenStore
+	oauth  *oauth2.Config
+	ai     *ai.Client
 }
 
-func New(cfg *config.Config, rdb *redis.Client) *Calendar {
+func New(cfg *config.Config, rdb *redis.Client, tokens *store.GoogleRefreshTokenStore) *Calendar {
 	return &Calendar{
-		cfg:   cfg,
-		redis: rdb,
+		cfg:    cfg,
+		redis:  rdb,
+		tokens: tokens,
+		oauth:  cfg.GoogleOAuth,
 		ai: ai.New(ai.Config{
 			GeminiAPIKey:     cfg.GeminiAPIKey,
 			GeminiModel:      cfg.GeminiModel,

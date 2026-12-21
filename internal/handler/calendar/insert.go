@@ -10,7 +10,6 @@ import (
 
 	"github.com/permanaa/sinau-api/internal/auth"
 	"github.com/permanaa/sinau-api/internal/transport/response"
-	"github.com/redis/go-redis/v9"
 	"golang.org/x/oauth2"
 	gcal "google.golang.org/api/calendar/v3"
 	"google.golang.org/api/option"
@@ -137,15 +136,16 @@ func (c *Calendar) Insert(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	accessToken, err := c.redis.Get(r.Context(), claims.GoogleID).Result()
-	if errors.Is(err, redis.Nil) {
-		response.Error(w, http.StatusUnauthorized, "Google access token not found")
+	tokenSource, persistToken, err := c.googleTokenSource(r.Context(), claims.GoogleID)
+	if errors.Is(err, errGoogleUnauthorized) {
+		response.Error(w, http.StatusUnauthorized, "Google authorization expired, please login again")
 		return
 	}
 	if err != nil {
 		response.Error(w, http.StatusInternalServerError, "Failed to get Google access token")
 		return
 	}
+	defer persistToken()
 
 	var req insertRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -232,9 +232,7 @@ func (c *Calendar) Insert(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	client := oauth2.NewClient(r.Context(), oauth2.StaticTokenSource(&oauth2.Token{
-		AccessToken: accessToken,
-	}))
+	client := oauth2.NewClient(r.Context(), tokenSource)
 
 	svc, err := gcal.NewService(r.Context(), option.WithHTTPClient(client))
 	if err != nil {
@@ -248,6 +246,9 @@ func (c *Calendar) Insert(w http.ResponseWriter, r *http.Request) {
 	for i, event := range events {
 		inserted, err := svc.Events.Insert(calendarID, event).Do()
 		if err != nil {
+			if c.handleGoogleError(w, r, claims.GoogleID, err) {
+				return
+			}
 			failed = append(failed, insertFailure{
 				Index: i,
 				Error: err.Error(),

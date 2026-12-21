@@ -5,6 +5,8 @@ import (
 	"os"
 
 	"github.com/joho/godotenv"
+	"golang.org/x/oauth2"
+	"golang.org/x/oauth2/google"
 )
 
 type Config struct {
@@ -14,6 +16,9 @@ type Config struct {
 	JWTSecret   string
 	RedisURL    string
 	DatabaseURL string
+
+	TokenEncryptionKey string
+	GoogleOAuth        *oauth2.Config
 
 	GeminiAPIKey     string
 	GeminiModel      string
@@ -33,6 +38,20 @@ func Load() *Config {
 		JWTSecret:   getEnv("JWT_SECRET", ""),
 		RedisURL:    getEnv("REDIS_URL", "redis://localhost:6379/0"),
 		DatabaseURL: getEnv("DATABASE_URL", "postgres://sinau:sinau@localhost:5433/sinau?sslmode=disable"),
+
+		TokenEncryptionKey: getEnv("TOKEN_ENCRYPTION_KEY", ""),
+		GoogleOAuth: &oauth2.Config{
+			ClientID:     getEnv("GOOGLE_CLIENT_ID", ""),
+			ClientSecret: getEnv("GOOGLE_CLIENT_SECRET", ""),
+			RedirectURL:  getEnv("GOOGLE_REDIRECT_URL", ""),
+			Scopes: []string{
+				"openid",
+				"email",
+				"profile",
+				"https://www.googleapis.com/auth/calendar.events",
+			},
+			Endpoint: google.Endpoint,
+		},
 
 		GeminiAPIKey:     getEnv("GEMINI_API_KEY", ""),
 		GeminiModel:      getEnv("GEMINI_MODEL", "gemini-2.5-flash"),

@@ -125,6 +125,13 @@ func (g *GoogleOAuth) Callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if token.RefreshToken != "" {
+		if err := g.tokens.Upsert(r.Context(), user.ID, token.RefreshToken); err != nil {
+			response.Error(w, http.StatusInternalServerError, "Failed to store Google refresh token")
+			return
+		}
+	}
+
 	jwtToken, err := auth.GenerateToken(
 		g.cfg.JWTSecret,
 		auth.Claims{

@@ -39,7 +39,12 @@ func (g *GoogleOAuth) Login(w http.ResponseWriter, r *http.Request) {
 		MaxAge:   300,
 	})
 
-	url := g.oauth.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier))
+	url := g.oauth.AuthCodeURL(
+		state,
+		oauth2.S256ChallengeOption(verifier),
+		oauth2.AccessTypeOffline,
+		oauth2.ApprovalForce,
+	)
 
 	http.Redirect(w, r, url, http.StatusTemporaryRedirect)
 }
