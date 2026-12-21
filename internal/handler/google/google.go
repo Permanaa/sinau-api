@@ -10,17 +10,15 @@ import (
 type GoogleOAuth struct {
 	cfg    *config.Config
 	redis  *redis.Client
-	users  *store.UserStore
-	tokens *store.GoogleRefreshTokenStore
+	stores *store.Stores
 	oauth  *oauth2.Config
 }
 
-func New(cfg *config.Config, rdb *redis.Client, users *store.UserStore, tokens *store.GoogleRefreshTokenStore) *GoogleOAuth {
+func New(cfg *config.Config, rdb *redis.Client, stores *store.Stores) *GoogleOAuth {
 	return &GoogleOAuth{
 		cfg:    cfg,
 		redis:  rdb,
-		users:  users,
-		tokens: tokens,
+		stores: stores,
 		oauth:  cfg.GoogleOAuth,
 	}
 }

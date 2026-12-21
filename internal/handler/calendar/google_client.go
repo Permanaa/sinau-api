@@ -21,7 +21,7 @@ func (c *Calendar) googleTokenSource(ctx context.Context, googleID string) (oaut
 		return nil, nil, err
 	}
 
-	refreshToken, err := c.tokens.FindByGoogleID(ctx, googleID)
+	refreshToken, err := c.stores.GoogleRefreshTokens.FindByGoogleID(ctx, googleID)
 	if errors.Is(err, store.ErrRefreshTokenNotFound) {
 		if accessToken == "" {
 			return nil, nil, errGoogleUnauthorized
@@ -88,7 +88,7 @@ func (c *Calendar) handleGoogleError(w http.ResponseWriter, r *http.Request, goo
 	if !isInvalidGrant(err) {
 		return false
 	}
-	_ = c.tokens.DeleteByGoogleID(r.Context(), googleID)
+	_ = c.stores.GoogleRefreshTokens.DeleteByGoogleID(r.Context(), googleID)
 	response.Error(w, http.StatusUnauthorized, "Google authorization expired, please login again")
 	return true
 }

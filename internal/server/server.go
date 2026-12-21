@@ -8,8 +8,10 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/permanaa/sinau-api/internal/auth"
 	"github.com/permanaa/sinau-api/internal/config"
 	"github.com/permanaa/sinau-api/internal/router"
+	"github.com/permanaa/sinau-api/internal/store"
 	"github.com/permanaa/sinau-api/internal/transport/middleware"
 	"github.com/redis/go-redis/v9"
 )
@@ -26,10 +28,14 @@ func New(cfg *config.Config, rdb *redis.Client, pool *pgxpool.Pool) (*Server, er
 		middleware.CORSMiddleware().Handler,
 	}
 
-	handler, err := router.New(cfg, rdb, pool)
+	cipher, err := auth.NewCipher(cfg.TokenEncryptionKey)
 	if err != nil {
 		return nil, err
 	}
+
+	stores := store.NewStores(pool, cipher)
+
+	handler := router.New(cfg, rdb, stores)
 
 	return &Server{
 		cfg: cfg,

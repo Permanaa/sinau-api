@@ -102,12 +102,12 @@ func (g *GoogleOAuth) Callback(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Find or create the user in the database.
-	user, err := g.users.FindByGoogleID(r.Context(), googleUser.ID)
+	user, err := g.stores.Users.FindByGoogleID(r.Context(), googleUser.ID)
 	if errors.Is(err, store.ErrUserNotFound) {
-		user, err = g.users.Create(r.Context(), googleUser.ID, googleUser.Email, googleUser.Name, googleUser.Picture)
+		user, err = g.stores.Users.Create(r.Context(), googleUser.ID, googleUser.Email, googleUser.Name, googleUser.Picture)
 	} else if err == nil &&
 		(user.Email != googleUser.Email || user.Name != googleUser.Name || user.Picture != googleUser.Picture) {
-		user, err = g.users.UpdateProfile(r.Context(), user.ID, googleUser.Email, googleUser.Name, googleUser.Picture)
+		user, err = g.stores.Users.UpdateProfile(r.Context(), user.ID, googleUser.Email, googleUser.Name, googleUser.Picture)
 	}
 	if err != nil {
 		response.Error(w, http.StatusInternalServerError, "Failed to save user")
@@ -126,7 +126,7 @@ func (g *GoogleOAuth) Callback(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if token.RefreshToken != "" {
-		if err := g.tokens.Upsert(r.Context(), user.ID, token.RefreshToken); err != nil {
+		if err := g.stores.GoogleRefreshTokens.Upsert(r.Context(), user.ID, token.RefreshToken); err != nil {
 			response.Error(w, http.StatusInternalServerError, "Failed to store Google refresh token")
 			return
 		}

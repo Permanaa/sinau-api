@@ -9,18 +9,19 @@ import (
 )
 
 type Calendar struct {
-	cfg    *config.Config
-	redis  *redis.Client
-	tokens *store.GoogleRefreshTokenStore
+	cfg   *config.Config
+	redis *redis.Client
+	// tokens *store.GoogleRefreshTokenStore
+	stores *store.Stores
 	oauth  *oauth2.Config
 	ai     *ai.Client
 }
 
-func New(cfg *config.Config, rdb *redis.Client, tokens *store.GoogleRefreshTokenStore) *Calendar {
+func New(cfg *config.Config, rdb *redis.Client, stores *store.Stores) *Calendar {
 	return &Calendar{
 		cfg:    cfg,
 		redis:  rdb,
-		tokens: tokens,
+		stores: stores,
 		oauth:  cfg.GoogleOAuth,
 		ai: ai.New(ai.Config{
 			GeminiAPIKey:     cfg.GeminiAPIKey,
