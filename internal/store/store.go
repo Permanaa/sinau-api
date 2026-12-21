@@ -8,11 +8,13 @@ import (
 type Stores struct {
 	Users               *UserStore
 	GoogleRefreshTokens *GoogleRefreshTokenStore
+	RefreshTokens       *RefreshTokenStore
 }
 
 func NewStores(pool *pgxpool.Pool, cipher *auth.Cipher) *Stores {
 	return &Stores{
 		Users:               NewUserStore(pool),
 		GoogleRefreshTokens: NewGoogleRefreshTokenStore(pool, cipher),
+		RefreshTokens:       NewRefreshTokenStore(pool),
 	}
 }

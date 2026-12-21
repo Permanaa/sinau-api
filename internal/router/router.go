@@ -23,6 +23,7 @@ func New(cfg *config.Config, rdb *redis.Client, stores *store.Stores) http.Handl
 	v1.HandleFunc("GET /auth/google/callback", google.Callback)
 	v1.HandleFunc("GET /auth/google/me", google.Me)
 	v1.HandleFunc("POST /auth/google/logout", google.Logout)
+	v1.HandleFunc("POST /auth/refresh", google.Refresh)
 
 	calendar := calendar.New(cfg, rdb, stores)
 	v1.HandleFunc("GET /calendar/events", calendar.List)

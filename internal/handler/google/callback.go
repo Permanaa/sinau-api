@@ -146,6 +146,22 @@ func (g *GoogleOAuth) Callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	refreshToken, err := auth.GenerateRefreshToken()
+	if err != nil {
+		response.Error(w, http.StatusInternalServerError, "Failed to generate refresh token")
+		return
+	}
+
+	if err := g.stores.RefreshTokens.Create(
+		r.Context(),
+		user.ID,
+		auth.HashRefreshToken(refreshToken),
+		time.Now().Add(refreshTokenTTL),
+	); err != nil {
+		response.Error(w, http.StatusInternalServerError, "Failed to store refresh token")
+		return
+	}
+
 	http.SetCookie(w, &http.Cookie{
 		Name:     "access_token",
 		Value:    jwtToken,
@@ -155,6 +171,8 @@ func (g *GoogleOAuth) Callback(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   3600,
 	})
+
+	setRefreshCookie(w, refreshToken, secure)
 
 	frontendURL := g.cfg.FrontendURL
 
