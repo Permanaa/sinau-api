@@ -7,6 +7,7 @@ import (
 	"github.com/permanaa/sinau-api/internal/handler/calendar"
 	"github.com/permanaa/sinau-api/internal/handler/google"
 	"github.com/permanaa/sinau-api/internal/handler/health"
+	"github.com/permanaa/sinau-api/internal/handler/summarize"
 	"github.com/permanaa/sinau-api/internal/store"
 	"github.com/redis/go-redis/v9"
 )
@@ -30,6 +31,9 @@ func New(cfg *config.Config, rdb *redis.Client, stores *store.Stores) http.Handl
 	v1.HandleFunc("POST /calendar/events", calendar.Insert)
 	v1.HandleFunc("POST /calendar/events/generate", calendar.Generate)
 	v1.HandleFunc("DELETE /calendar/events/{id}", calendar.Delete)
+
+	summary := summarize.New(cfg, stores)
+	v1.HandleFunc("POST /summarize", summary.Handle)
 
 	mux.Handle("/api/v1/", http.StripPrefix("/api/v1", v1))
 

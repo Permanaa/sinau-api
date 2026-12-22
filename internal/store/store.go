@@ -9,6 +9,7 @@ type Stores struct {
 	Users               *UserStore
 	GoogleRefreshTokens *GoogleRefreshTokenStore
 	RefreshTokens       *RefreshTokenStore
+	Summaries           *SummaryStore
 }
 
 func NewStores(pool *pgxpool.Pool, cipher *auth.Cipher) *Stores {
@@ -16,5 +17,6 @@ func NewStores(pool *pgxpool.Pool, cipher *auth.Cipher) *Stores {
 		Users:               NewUserStore(pool),
 		GoogleRefreshTokens: NewGoogleRefreshTokenStore(pool, cipher),
 		RefreshTokens:       NewRefreshTokenStore(pool),
+		Summaries:           NewSummaryStore(pool),
 	}
 }
