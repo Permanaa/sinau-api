@@ -1,8 +1,8 @@
 package calendar
 
 import (
+	"github.com/permanaa/sinau-api/internal/ai"
 	"github.com/permanaa/sinau-api/internal/config"
-	"github.com/permanaa/sinau-api/internal/handler/calendar/ai"
 	"github.com/permanaa/sinau-api/internal/store"
 	"github.com/redis/go-redis/v9"
 	"golang.org/x/oauth2"

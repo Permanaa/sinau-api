@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/permanaa/sinau-api/internal/ai"
 	"github.com/permanaa/sinau-api/internal/auth"
-	"github.com/permanaa/sinau-api/internal/handler/calendar/ai"
 	"github.com/permanaa/sinau-api/internal/transport/response"
 )
 
@@ -203,12 +203,11 @@ func (c *Calendar) Generate(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 
 	result, err := c.ai.Generate(ctx, ai.Input{
+		Prompt:      calendarSystemPrompt(timeZone, now),
 		Text:        text,
 		ImageBase64: imageBase64,
 		MimeType:    mimeType,
 		Schema:      schema,
-		TimeZone:    timeZone,
-		Now:         now,
 	})
 	if err != nil {
 		status := http.StatusBadGateway
