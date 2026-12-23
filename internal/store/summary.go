@@ -68,6 +68,25 @@ func (s *SummaryStore) ListByUser(ctx context.Context, userID int64, limit, offs
 	return items, nil
 }
 
+func (s *SummaryStore) FindByIDAndUser(ctx context.Context, userID, id int64) (*Summary, error) {
+	var sum Summary
+	err := s.pool.QueryRow(ctx, `
+		SELECT id, user_id, title, file_name, page_count, file_hash, provider, content, created_at
+		FROM summaries
+		WHERE id = $1 AND user_id = $2
+	`, id, userID).Scan(
+		&sum.ID, &sum.UserID, &sum.Title, &sum.FileName, &sum.PageCount,
+		&sum.FileHash, &sum.Provider, &sum.Content, &sum.CreatedAt,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrSummaryNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("find summary by id and user: %w", err)
+	}
+	return &sum, nil
+}
+
 func (s *SummaryStore) FindByUserAndHash(ctx context.Context, userID int64, fileHash string) (*Summary, error) {
 	var sum Summary
 	err := s.pool.QueryRow(ctx, `
