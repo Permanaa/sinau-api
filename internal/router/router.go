@@ -34,6 +34,7 @@ func New(cfg *config.Config, rdb *redis.Client, stores *store.Stores) http.Handl
 
 	summary := summarize.New(cfg, stores)
 	v1.HandleFunc("POST /summarize", summary.Handle)
+	v1.HandleFunc("GET /summarize/list", summary.List)
 
 	mux.Handle("/api/v1/", http.StripPrefix("/api/v1", v1))
 

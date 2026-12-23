@@ -32,6 +32,42 @@ func NewSummaryStore(pool *pgxpool.Pool) *SummaryStore {
 	return &SummaryStore{pool: pool}
 }
 
+type SummaryListItem struct {
+	ID        int64
+	Provider  string
+	Title     string
+	FileName  string
+	PageCount int
+	CreatedAt time.Time
+}
+
+func (s *SummaryStore) ListByUser(ctx context.Context, userID int64, limit, offset int) ([]SummaryListItem, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT id, provider, title, file_name, page_count, created_at
+		FROM summaries
+		WHERE user_id = $1
+		ORDER BY created_at DESC, id DESC
+		LIMIT $2 OFFSET $3
+	`, userID, limit, offset)
+	if err != nil {
+		return nil, fmt.Errorf("list summaries for user: %w", err)
+	}
+	defer rows.Close()
+
+	items := make([]SummaryListItem, 0)
+	for rows.Next() {
+		var item SummaryListItem
+		if err := rows.Scan(&item.ID, &item.Provider, &item.Title, &item.FileName, &item.PageCount, &item.CreatedAt); err != nil {
+			return nil, fmt.Errorf("scan summary: %w", err)
+		}
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("list summaries for user: %w", err)
+	}
+	return items, nil
+}
+
 func (s *SummaryStore) FindByUserAndHash(ctx context.Context, userID int64, fileHash string) (*Summary, error) {
 	var sum Summary
 	err := s.pool.QueryRow(ctx, `
