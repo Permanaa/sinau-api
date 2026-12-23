@@ -36,6 +36,7 @@ func New(cfg *config.Config, rdb *redis.Client, stores *store.Stores) http.Handl
 	v1.HandleFunc("POST /summarize", summary.Handle)
 	v1.HandleFunc("GET /summarize/list", summary.List)
 	v1.HandleFunc("GET /summarize/{id}", summary.Get)
+	v1.HandleFunc("DELETE /summarize/{id}", summary.Delete)
 
 	mux.Handle("/api/v1/", http.StripPrefix("/api/v1", v1))
 

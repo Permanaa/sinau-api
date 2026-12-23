@@ -68,6 +68,20 @@ func (s *SummaryStore) ListByUser(ctx context.Context, userID int64, limit, offs
 	return items, nil
 }
 
+func (s *SummaryStore) DeleteByIDAndUser(ctx context.Context, userID, id int64) error {
+	tag, err := s.pool.Exec(ctx, `
+		DELETE FROM summaries
+		WHERE id = $1 AND user_id = $2
+	`, id, userID)
+	if err != nil {
+		return fmt.Errorf("delete summary by id and user: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrSummaryNotFound
+	}
+	return nil
+}
+
 func (s *SummaryStore) FindByIDAndUser(ctx context.Context, userID, id int64) (*Summary, error) {
 	var sum Summary
 	err := s.pool.QueryRow(ctx, `
