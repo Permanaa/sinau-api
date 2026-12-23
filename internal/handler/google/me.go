@@ -8,17 +8,7 @@ import (
 )
 
 func (g *GoogleOAuth) Me(w http.ResponseWriter, r *http.Request) {
-	cookie, err := r.Cookie("access_token")
-	if err != nil {
-		response.Error(w, http.StatusUnauthorized, "Unauthorized")
-		return
-	}
-
-	claims, err := auth.ParseToken(g.cfg.JWTSecret, cookie.Value)
-	if err != nil {
-		response.Error(w, http.StatusUnauthorized, "Invalid token")
-		return
-	}
+	claims, _ := auth.ClaimsFromContext(r.Context())
 
 	response.JSON(w, http.StatusOK, map[string]any{
 		"id":    claims.GoogleID,

@@ -44,17 +44,7 @@ type summarizeResponse struct {
 }
 
 func (s *Summarize) Handle(w http.ResponseWriter, r *http.Request) {
-	cookie, err := r.Cookie("access_token")
-	if err != nil {
-		response.Error(w, http.StatusUnauthorized, "Unauthorized")
-		return
-	}
-
-	claims, err := auth.ParseToken(s.cfg.JWTSecret, cookie.Value)
-	if err != nil {
-		response.Error(w, http.StatusUnauthorized, "Invalid token")
-		return
-	}
+	claims, _ := auth.ClaimsFromContext(r.Context())
 
 	if s.ai == nil || !s.ai.Enabled() {
 		response.Error(w, http.StatusServiceUnavailable, "AI provider is not configured")

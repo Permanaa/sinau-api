@@ -14,17 +14,7 @@ import (
 )
 
 func (c *Calendar) Delete(w http.ResponseWriter, r *http.Request) {
-	cookie, err := r.Cookie("access_token")
-	if err != nil {
-		response.Error(w, http.StatusUnauthorized, "Unauthorized")
-		return
-	}
-
-	claims, err := auth.ParseToken(c.cfg.JWTSecret, cookie.Value)
-	if err != nil {
-		response.Error(w, http.StatusUnauthorized, "Invalid token")
-		return
-	}
+	claims, _ := auth.ClaimsFromContext(r.Context())
 
 	tokenSource, persistToken, err := c.googleTokenSource(r.Context(), claims.GoogleID)
 	if errors.Is(err, errGoogleUnauthorized) {

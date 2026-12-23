@@ -18,17 +18,7 @@ func (s *Summarize) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	cookie, err := r.Cookie("access_token")
-	if err != nil {
-		response.Error(w, http.StatusUnauthorized, "Unauthorized")
-		return
-	}
-
-	claims, err := auth.ParseToken(s.cfg.JWTSecret, cookie.Value)
-	if err != nil {
-		response.Error(w, http.StatusUnauthorized, "Invalid token")
-		return
-	}
+	claims, _ := auth.ClaimsFromContext(r.Context())
 
 	user, err := s.stores.Users.FindByGoogleID(r.Context(), claims.GoogleID)
 	if err != nil {
