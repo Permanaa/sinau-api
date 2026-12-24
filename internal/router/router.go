@@ -5,6 +5,7 @@ import (
 
 	"github.com/permanaa/sinau-api/internal/config"
 	"github.com/permanaa/sinau-api/internal/handler/calendar"
+	"github.com/permanaa/sinau-api/internal/handler/flashcard"
 	"github.com/permanaa/sinau-api/internal/handler/google"
 	"github.com/permanaa/sinau-api/internal/handler/health"
 	"github.com/permanaa/sinau-api/internal/handler/summarize"
@@ -43,6 +44,9 @@ func New(cfg *config.Config, rdb *redis.Client, stores *store.Stores) http.Handl
 	v1.Handle("GET /summarize/list", protected(summary.List))
 	v1.Handle("GET /summarize/{id}", protected(summary.Get))
 	v1.Handle("DELETE /summarize/{id}", protected(summary.Delete))
+
+	flashcard := flashcard.New(cfg, stores)
+	v1.Handle("POST /flashcard/generate", protected(flashcard.Generate))
 
 	mux.Handle("/api/v1/", http.StripPrefix("/api/v1", v1))
 
