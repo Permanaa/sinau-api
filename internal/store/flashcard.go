@@ -94,6 +94,17 @@ func (s *FlashcardStore) ListBySummaryAndUser(ctx context.Context, userID, summa
 	return cards, nil
 }
 
+func (s *FlashcardStore) DeleteBySummaryAndUser(ctx context.Context, userID, summaryID int64) (int64, error) {
+	tag, err := s.pool.Exec(ctx, `
+		DELETE FROM flashcards
+		WHERE user_id = $1 AND summary_id = $2
+	`, userID, summaryID)
+	if err != nil {
+		return 0, fmt.Errorf("delete flashcards for summary: %w", err)
+	}
+	return tag.RowsAffected(), nil
+}
+
 func (s *FlashcardStore) CreateMany(ctx context.Context, userID, summaryID int64, provider string, cards []Flashcard) ([]Flashcard, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
