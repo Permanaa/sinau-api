@@ -47,6 +47,7 @@ func New(cfg *config.Config, rdb *redis.Client, stores *store.Stores) http.Handl
 
 	flashcard := flashcard.New(cfg, stores)
 	v1.Handle("POST /flashcard/generate", protected(flashcard.Generate))
+	v1.Handle("GET /flashcard/list", protected(flashcard.List))
 
 	mux.Handle("/api/v1/", http.StripPrefix("/api/v1", v1))
 

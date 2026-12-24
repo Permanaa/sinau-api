@@ -18,12 +18,51 @@ type Flashcard struct {
 	CreatedAt time.Time
 }
 
+type FlashcardListItem struct {
+	SummaryID int64
+	Title     string
+	FileName  string
+	CardCount int
+	CreatedAt time.Time
+}
+
 type FlashcardStore struct {
 	pool *pgxpool.Pool
 }
 
 func NewFlashcardStore(pool *pgxpool.Pool) *FlashcardStore {
 	return &FlashcardStore{pool: pool}
+}
+
+func (s *FlashcardStore) ListGroupsByUser(ctx context.Context, userID int64, limit, offset int) ([]FlashcardListItem, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT f.summary_id, s.title, s.file_name, COUNT(*), MAX(f.created_at)
+		FROM flashcards f
+		JOIN summaries s ON s.id = f.summary_id
+		WHERE f.user_id = $1
+		GROUP BY f.summary_id, s.title, s.file_name
+		ORDER BY MAX(f.created_at) DESC, f.summary_id DESC
+		LIMIT $2 OFFSET $3
+	`, userID, limit, offset)
+	if err != nil {
+		return nil, fmt.Errorf("list flashcard groups for user: %w", err)
+	}
+	defer rows.Close()
+
+	items := make([]FlashcardListItem, 0)
+	for rows.Next() {
+		var item FlashcardListItem
+		var count int64
+		if err := rows.Scan(&item.SummaryID, &item.Title, &item.FileName, &count, &item.CreatedAt); err != nil {
+			return nil, fmt.Errorf("scan flashcard group: %w", err)
+		}
+		item.CardCount = int(count)
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("list flashcard groups for user: %w", err)
+	}
+	return items, nil
 }
 
 func (s *FlashcardStore) CreateMany(ctx context.Context, userID, summaryID int64, provider string, cards []Flashcard) ([]Flashcard, error) {
