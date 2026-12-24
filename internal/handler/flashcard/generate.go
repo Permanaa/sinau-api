@@ -91,6 +91,17 @@ func (f *Flashcard) Generate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	exists, err := f.stores.Flashcards.ExistsBySummaryAndUser(r.Context(), user.ID, sum.ID)
+	if err != nil {
+		log.Printf("flashcard: check existing cards for summary %d failed: %v", sum.ID, err)
+		response.Error(w, http.StatusInternalServerError, "Failed to load flashcards")
+		return
+	}
+	if exists {
+		response.Error(w, http.StatusConflict, "Flashcards already generated for this summary")
+		return
+	}
+
 	text, err := summaryText(sum.Content)
 	if err != nil {
 		log.Printf("flashcard: summary %d has invalid content: %v", sum.ID, err)

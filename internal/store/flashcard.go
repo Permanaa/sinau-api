@@ -94,6 +94,19 @@ func (s *FlashcardStore) ListBySummaryAndUser(ctx context.Context, userID, summa
 	return cards, nil
 }
 
+func (s *FlashcardStore) ExistsBySummaryAndUser(ctx context.Context, userID, summaryID int64) (bool, error) {
+	var exists bool
+	err := s.pool.QueryRow(ctx, `
+		SELECT EXISTS (
+			SELECT 1 FROM flashcards WHERE user_id = $1 AND summary_id = $2
+		)
+	`, userID, summaryID).Scan(&exists)
+	if err != nil {
+		return false, fmt.Errorf("check flashcards for summary: %w", err)
+	}
+	return exists, nil
+}
+
 func (s *FlashcardStore) DeleteBySummaryAndUser(ctx context.Context, userID, summaryID int64) (int64, error) {
 	tag, err := s.pool.Exec(ctx, `
 		DELETE FROM flashcards
