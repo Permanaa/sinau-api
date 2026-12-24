@@ -65,6 +65,35 @@ func (s *FlashcardStore) ListGroupsByUser(ctx context.Context, userID int64, lim
 	return items, nil
 }
 
+func (s *FlashcardStore) ListBySummaryAndUser(ctx context.Context, userID, summaryID int64) ([]Flashcard, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT id, user_id, summary_id, provider, front, back, created_at
+		FROM flashcards
+		WHERE user_id = $1 AND summary_id = $2
+		ORDER BY id ASC
+	`, userID, summaryID)
+	if err != nil {
+		return nil, fmt.Errorf("list flashcards for summary: %w", err)
+	}
+	defer rows.Close()
+
+	cards := make([]Flashcard, 0)
+	for rows.Next() {
+		var card Flashcard
+		if err := rows.Scan(
+			&card.ID, &card.UserID, &card.SummaryID, &card.Provider,
+			&card.Front, &card.Back, &card.CreatedAt,
+		); err != nil {
+			return nil, fmt.Errorf("scan flashcard: %w", err)
+		}
+		cards = append(cards, card)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("list flashcards for summary: %w", err)
+	}
+	return cards, nil
+}
+
 func (s *FlashcardStore) CreateMany(ctx context.Context, userID, summaryID int64, provider string, cards []Flashcard) ([]Flashcard, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
