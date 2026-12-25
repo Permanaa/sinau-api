@@ -3,6 +3,7 @@ package router
 import (
 	"net/http"
 
+	"github.com/permanaa/sinau-api/internal/ai"
 	"github.com/permanaa/sinau-api/internal/config"
 	"github.com/permanaa/sinau-api/internal/handler/calendar"
 	"github.com/permanaa/sinau-api/internal/handler/flashcard"
@@ -14,7 +15,7 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-func New(cfg *config.Config, rdb *redis.Client, stores *store.Stores) http.Handler {
+func New(cfg *config.Config, rdb *redis.Client, stores *store.Stores, aiClient *ai.Client) http.Handler {
 	mux := http.NewServeMux()
 
 	mux.Handle("GET /healthz", health.Health(cfg))
@@ -33,19 +34,19 @@ func New(cfg *config.Config, rdb *redis.Client, stores *store.Stores) http.Handl
 	v1.HandleFunc("POST /auth/google/logout", google.Logout)
 	v1.HandleFunc("POST /auth/refresh", google.Refresh)
 
-	calendar := calendar.New(cfg, rdb, stores)
+	calendar := calendar.New(cfg, rdb, stores, aiClient)
 	v1.Handle("GET /calendar/events", protected(calendar.List))
 	v1.Handle("POST /calendar/events", protected(calendar.Insert))
 	v1.Handle("POST /calendar/events/generate", protected(calendar.Generate))
 	v1.Handle("DELETE /calendar/events/{id}", protected(calendar.Delete))
 
-	summary := summarize.New(cfg, stores)
+	summary := summarize.New(cfg, stores, aiClient)
 	v1.Handle("POST /summarize", protected(summary.Handle))
 	v1.Handle("GET /summarize/list", protected(summary.List))
 	v1.Handle("GET /summarize/{id}", protected(summary.Get))
 	v1.Handle("DELETE /summarize/{id}", protected(summary.Delete))
 
-	flashcard := flashcard.New(cfg, stores)
+	flashcard := flashcard.New(cfg, stores, aiClient)
 	v1.Handle("POST /flashcard/generate", protected(flashcard.Generate))
 	v1.Handle("GET /flashcard/list", protected(flashcard.List))
 	v1.Handle("GET /flashcard/{summary_id}", protected(flashcard.Detail))

@@ -12,15 +12,10 @@ type Flashcard struct {
 	ai     *ai.Client
 }
 
-func New(cfg *config.Config, stores *store.Stores) *Flashcard {
+func New(cfg *config.Config, stores *store.Stores, aiClient *ai.Client) *Flashcard {
 	return &Flashcard{
 		cfg:    cfg,
 		stores: stores,
-		ai: ai.New(ai.Config{
-			GeminiAPIKey:     cfg.GeminiAPIKey,
-			GeminiModel:      cfg.GeminiModel,
-			OpenRouterAPIKey: cfg.OpenRouterAPIKey,
-			OpenRouterModel:  cfg.OpenRouterModel,
-		}),
+		ai:     aiClient,
 	}
 }

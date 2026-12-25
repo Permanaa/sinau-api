@@ -17,17 +17,12 @@ type Calendar struct {
 	ai     *ai.Client
 }
 
-func New(cfg *config.Config, rdb *redis.Client, stores *store.Stores) *Calendar {
+func New(cfg *config.Config, rdb *redis.Client, stores *store.Stores, aiClient *ai.Client) *Calendar {
 	return &Calendar{
 		cfg:    cfg,
 		redis:  rdb,
 		stores: stores,
 		oauth:  cfg.GoogleOAuth,
-		ai: ai.New(ai.Config{
-			GeminiAPIKey:     cfg.GeminiAPIKey,
-			GeminiModel:      cfg.GeminiModel,
-			OpenRouterAPIKey: cfg.OpenRouterAPIKey,
-			OpenRouterModel:  cfg.OpenRouterModel,
-		}),
+		ai:     aiClient,
 	}
 }

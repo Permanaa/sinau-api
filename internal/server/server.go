@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/permanaa/sinau-api/internal/ai"
 	"github.com/permanaa/sinau-api/internal/auth"
 	"github.com/permanaa/sinau-api/internal/config"
 	"github.com/permanaa/sinau-api/internal/router"
@@ -35,7 +36,14 @@ func New(cfg *config.Config, rdb *redis.Client, pool *pgxpool.Pool) (*Server, er
 
 	stores := store.NewStores(pool, cipher)
 
-	handler := router.New(cfg, rdb, stores)
+	aiClient := ai.New(ai.Config{
+		GeminiAPIKey:     cfg.GeminiAPIKey,
+		GeminiModel:      cfg.GeminiModel,
+		OpenRouterAPIKey: cfg.OpenRouterAPIKey,
+		OpenRouterModel:  cfg.OpenRouterModel,
+	})
+
+	handler := router.New(cfg, rdb, stores, aiClient)
 
 	return &Server{
 		cfg: cfg,
