@@ -35,6 +35,7 @@ type flashcardItem struct {
 
 type generateResponse struct {
 	SummaryID int64           `json:"summary_id"`
+	Cached    bool            `json:"cached"`
 	Provider  string          `json:"provider"`
 	Cards     []flashcardItem `json:"cards"`
 	Warnings  []string        `json:"warnings,omitempty"`
@@ -71,15 +72,6 @@ func (f *Flashcard) Generate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	count := req.Count
-	if count == 0 {
-		count = defaultCardCount
-	}
-	if count < 1 || count > maxCardCount {
-		response.Error(w, http.StatusBadRequest, fmt.Sprintf("Invalid count, expected 1-%d", maxCardCount))
-		return
-	}
-
 	sum, err := f.stores.Summaries.FindByIDAndUser(r.Context(), user.ID, req.SummaryID)
 	if errors.Is(err, store.ErrSummaryNotFound) {
 		response.Error(w, http.StatusNotFound, "Summary not found")
@@ -91,14 +83,32 @@ func (f *Flashcard) Generate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	exists, err := f.stores.Flashcards.ExistsBySummaryAndUser(r.Context(), user.ID, sum.ID)
+	existing, err := f.stores.Flashcards.ListBySummaryAndUser(r.Context(), user.ID, sum.ID)
 	if err != nil {
-		log.Printf("flashcard: check existing cards for summary %d failed: %v", sum.ID, err)
+		log.Printf("flashcard: load existing cards for summary %d failed: %v", sum.ID, err)
 		response.Error(w, http.StatusInternalServerError, "Failed to load flashcards")
 		return
 	}
-	if exists {
-		response.Error(w, http.StatusConflict, "Flashcards already generated for this summary")
+	if len(existing) > 0 {
+		out := make([]flashcardItem, len(existing))
+		for i, card := range existing {
+			out[i] = flashcardItem{ID: card.ID, Front: card.Front, Back: card.Back}
+		}
+		response.JSON(w, http.StatusOK, generateResponse{
+			SummaryID: sum.ID,
+			Cached:    true,
+			Provider:  existing[0].Provider,
+			Cards:     out,
+		})
+		return
+	}
+
+	count := req.Count
+	if count == 0 {
+		count = defaultCardCount
+	}
+	if count < 1 || count > maxCardCount {
+		response.Error(w, http.StatusBadRequest, fmt.Sprintf("Invalid count, expected 1-%d", maxCardCount))
 		return
 	}
 
@@ -153,6 +163,7 @@ func (f *Flashcard) Generate(w http.ResponseWriter, r *http.Request) {
 
 	response.JSON(w, http.StatusCreated, generateResponse{
 		SummaryID: sum.ID,
+		Cached:    false,
 		Provider:  result.Provider,
 		Cards:     out,
 		Warnings:  warnings,
