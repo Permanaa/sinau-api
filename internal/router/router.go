@@ -9,6 +9,7 @@ import (
 	"github.com/permanaa/sinau-api/internal/handler/flashcard"
 	"github.com/permanaa/sinau-api/internal/handler/google"
 	"github.com/permanaa/sinau-api/internal/handler/health"
+	"github.com/permanaa/sinau-api/internal/handler/quiz"
 	"github.com/permanaa/sinau-api/internal/handler/summarize"
 	"github.com/permanaa/sinau-api/internal/store"
 	"github.com/permanaa/sinau-api/internal/transport/middleware"
@@ -51,6 +52,9 @@ func New(cfg *config.Config, rdb *redis.Client, stores *store.Stores, aiClient *
 	v1.Handle("GET /flashcard/list", protected(flashcard.List))
 	v1.Handle("GET /flashcard/{summary_id}", protected(flashcard.Detail))
 	v1.Handle("DELETE /flashcard/{summary_id}", protected(flashcard.Delete))
+
+	quiz := quiz.New(cfg, stores, aiClient)
+	v1.Handle("POST /quiz/generate", protected(quiz.Generate))
 
 	mux.Handle("/api/v1/", http.StripPrefix("/api/v1", v1))
 

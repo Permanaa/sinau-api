@@ -25,12 +25,22 @@ Return only JSON matching the requested schema. Use null for missing fields.
 Do not invent facts that are not present in the input.`
 )
 
+const defaultTemperature = 0.1
+
 type Input struct {
 	Prompt      string
 	Text        string
 	ImageBase64 string
 	MimeType    string
 	Schema      json.RawMessage
+	Temperature float64
+}
+
+func (in Input) temperature() float64 {
+	if in.Temperature > 0 {
+		return in.Temperature
+	}
+	return defaultTemperature
 }
 
 func systemPrompt(prompt string) string {
@@ -169,7 +179,7 @@ func (c *Client) gemini(ctx context.Context, in Input) (json.RawMessage, error) 
 
 	generationConfig := map[string]any{
 		"responseMimeType": "application/json",
-		"temperature":      0.1,
+		"temperature":      in.temperature(),
 	}
 	if schema := GeminiSchema(in.Schema); schema != nil {
 		generationConfig["responseSchema"] = schema
@@ -271,7 +281,7 @@ func (c *Client) openRouter(ctx context.Context, in Input) (json.RawMessage, err
 			{"role": "user", "content": content},
 		},
 		"response_format": map[string]any{"type": "json_object"},
-		"temperature":     0.1,
+		"temperature":     in.temperature(),
 	}
 
 	body, err := json.Marshal(payload)
