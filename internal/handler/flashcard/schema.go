@@ -32,6 +32,7 @@ Rules:
 - Each card has a "front" (question, term or prompt) and a "back" (clear and complete answer).
 - Make each card test one idea only.
 - Cover the overview, sections, key points, terms and formulas.
+- Keep formulas as KaTeX-compatible LaTeX. Do not add $ delimiters or equation environments.
 - Do not invent facts that are not in the summary.
 - Do not repeat the same card.
 - Return only JSON that matches the schema.`

@@ -49,7 +49,10 @@ const studySummarySchema = `{
         "type": "object",
         "properties": {
           "name": { "type": "string" },
-          "formula": { "type": "string" },
+          "formula": {
+            "type": "string",
+            "description": "Formula as KaTeX-compatible LaTeX. Do not add $ delimiters or equation environments."
+          },
           "explanation": { "type": "string" }
         },
         "required": ["name", "formula", "explanation"]
@@ -90,6 +93,7 @@ Rules:
 - "sections": follow the structure of the document. Give each section a heading, a full summary (several sentences), and key points.
 - "terms": define every term that a student must know.
 - "formulas": include only formulas that appear in the document. Use an empty array when none exist.
+- "formulas": write each "formula" as KaTeX-compatible LaTeX. Use plain math, for example E = mc^2, \frac{a}{b}, \sum_{i=1}^{n} x_i. Do not add $ or $$ delimiters. Do not use \begin{equation} or \begin{align}. If the formula in the document is unclear or broken, write your best reading and say so in the explanation.
 - "questions": write at least 5 study questions that cover different sections. Mix multiple_choice and open questions. Give the full answer.
 - "cheat_sheet": give the shortest list of facts a student must remember.
 - Return only JSON that matches the schema.`
@@ -102,6 +106,7 @@ Rules:
 - Keep the document order of sections.
 - Remove repetition. Write a single clear overview for the whole document.
 - Do not invent facts that are not in the part summaries.
+- Keep every formula as KaTeX-compatible LaTeX without $ delimiters or equation environments.
 - Return only JSON that matches the schema.`
 
 const maxChunkChars = 24000
